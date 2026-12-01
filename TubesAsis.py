@@ -240,15 +240,18 @@ def cetak_tabel(judul, hasil):
 
 
 # ---------------------------------------------------------------------
-# TAMPILAN PYGAME
+# TAMPILAN PYGAME (3 algoritma ditampilkan berdampingan di peta yang sama)
 # ---------------------------------------------------------------------
 
-LEBAR, TINGGI = 1120, 700
-X_PETA, Y_PETA = 20, 60
-X_PANEL = 690
+LEBAR, TINGGI = 1380, 700
+Y_PETA = 90
+LEBAR_KOLOM = 430   # lebar area tiap peta
+JARAK_KOLOM = 20
+X_AWAL = 20
 
 WARNA_LATAR = (30, 33, 40)
 WARNA_TEKS = (230, 230, 230)
+WARNA_ABU = (150, 150, 150)
 WARNA_DINDING = (40, 44, 52)
 WARNA_START = (46, 160, 67)
 WARNA_GOAL = (220, 50, 47)
@@ -257,63 +260,52 @@ WARNA_JALUR = (255, 215, 0)
 WARNA_BIAYA = {1: (245, 245, 245), 3: (250, 215, 170), 5: (185, 140, 100)}
 
 
-def kotak(layar, warna, r, c, ukuran, jarak=0):
-    x = X_PETA + c * ukuran + jarak
+def kotak(layar, warna, x0, r, c, ukuran, jarak=0):
+    x = x0 + c * ukuran + jarak
     y = Y_PETA + r * ukuran + jarak
     pygame.draw.rect(layar, warna, (x, y, ukuran - 2 * jarak, ukuran - 2 * jarak))
 
 
-def gambar_peta(layar, grid, hasil, tampil, start, goal, ukuran):
+def gambar_peta(layar, grid, hasil, tampil, start, goal, ukuran, x0):
     dilihat = hasil["urutan"][:tampil]
     for r in range(len(grid)):
         for c in range(len(grid[0])):
-            kotak(layar, WARNA_DINDING if grid[r][c] == 0 else WARNA_BIAYA[grid[r][c]], r, c, ukuran)
+            kotak(layar, WARNA_DINDING if grid[r][c] == 0 else WARNA_BIAYA[grid[r][c]], x0, r, c, ukuran)
     # petak yang dikunjungi = titik biru
     for r, c in dilihat:
-        kotak(layar, WARNA_DIKUNJUNGI, r, c, ukuran, ukuran // 3)
+        kotak(layar, WARNA_DIKUNJUNGI, x0, r, c, ukuran, ukuran // 3)
     # jalur yang diambil = kotak kuning penuh, baru muncul setelah animasi selesai
     if tampil >= hasil["simpul"]:
         for r, c in hasil["jalur"]:
-            kotak(layar, WARNA_JALUR, r, c, ukuran)
-    kotak(layar, WARNA_START, *start, ukuran)
-    kotak(layar, WARNA_GOAL, *goal, ukuran)
+            kotak(layar, WARNA_JALUR, x0, r, c, ukuran)
+    kotak(layar, WARNA_START, x0, *start, ukuran)
+    kotak(layar, WARNA_GOAL, x0, *goal, ukuran)
 
 
 def tulis(layar, font, teks, x, y, warna=WARNA_TEKS):
     layar.blit(font.render(teks, True, warna), (x, y))
 
 
-def gambar_panel(layar, font, semua, pilih, tampil):
-    # tabel hasil ketiga algoritma
-    tulis(layar, font, "HASIL PERBANDINGAN", X_PANEL, Y_PETA)
-    kolom = [0, 60, 170, 245, 325]
-    for x, judul in zip(kolom, ["Algo", "Waktu (ms)", "Simpul", "Panjang", "Biaya"]):
-        tulis(layar, font, judul, X_PANEL + x, Y_PETA + 35, (150, 150, 150))
-    for i, h in enumerate(semua):
-        y = Y_PETA + 60 + i * 28
-        warna = WARNA_JALUR if i == pilih else WARNA_TEKS
-        isi = [h["nama"], "%.4f" % h["waktu_ms"], h["simpul"], h["panjang"], h["biaya"]]
-        for x, teks in zip(kolom, isi):
-            tulis(layar, font, str(teks), X_PANEL + x, y, warna)
-
-    # keterangan animasi
-    h = semua[pilih]
-    tulis(layar, font, "ANIMASI SAAT INI: " + h["nama"], X_PANEL, Y_PETA + 180)
-    tulis(layar, font, "Simpul diperiksa: %d / %d" % (tampil, h["simpul"]), X_PANEL, Y_PETA + 210)
+def gambar_info(layar, font, h, tampil, x0, y):
+    # info tiap algoritma, ditaruh di bawah petaknya
+    tulis(layar, font, "Waktu: %.4f ms" % h["waktu_ms"], x0, y)
+    tulis(layar, font, "Simpul diperiksa: %d / %d" % (tampil, h["simpul"]), x0, y + 26)
     if tampil >= h["simpul"]:
-        tulis(layar, font, "Panjang jalur: %d langkah" % h["panjang"], X_PANEL, Y_PETA + 235)
-        tulis(layar, font, "Total biaya: %d" % h["biaya"], X_PANEL, Y_PETA + 260)
+        tulis(layar, font, "Panjang: %d langkah" % h["panjang"], x0, y + 52)
+        tulis(layar, font, "Biaya: %d" % h["biaya"], x0, y + 78)
+    else:
+        tulis(layar, font, "Mencari...", x0, y + 52, WARNA_ABU)
 
-    # legenda
-    tulis(layar, font, "KETERANGAN", X_PANEL, Y_PETA + 320)
+
+def gambar_legenda(layar, font, y):
     item = [(WARNA_START, "Start"), (WARNA_GOAL, "Goal"), (WARNA_DINDING, "Dinding"),
-            (WARNA_BIAYA[1], "Jalan biaya 1"), (WARNA_BIAYA[3], "Jalan biaya 3"),
-            (WARNA_BIAYA[5], "Jalan biaya 5"), (WARNA_DIKUNJUNGI, "Titik biru = petak dikunjungi"),
-            (WARNA_JALUR, "Kotak kuning = jalur yang diambil")]
-    for i, (warna, nama) in enumerate(item):
-        y = Y_PETA + 350 + i * 26
-        pygame.draw.rect(layar, warna, (X_PANEL, y, 16, 16))
-        tulis(layar, font, nama, X_PANEL + 26, y)
+            (WARNA_BIAYA[1], "Biaya 1"), (WARNA_BIAYA[3], "Biaya 3"), (WARNA_BIAYA[5], "Biaya 5"),
+            (WARNA_DIKUNJUNGI, "Titik biru = dikunjungi"), (WARNA_JALUR, "Kuning = jalur diambil")]
+    x = X_AWAL
+    for warna, nama in item:
+        pygame.draw.rect(layar, warna, (x, y, 16, 16))
+        tulis(layar, font, nama, x + 24, y)
+        x += 24 + font.size(nama)[0] + 28
 
 
 def main():
@@ -321,11 +313,11 @@ def main():
     layar = pygame.display.set_mode((LEBAR, TINGGI))
     pygame.display.set_caption("Maze Solver - BFS vs DFS vs A*")
     font = pygame.font.Font(None, 24)  # font bawaan pygame
+    font_judul = pygame.font.Font(None, 30)
     jam = pygame.time.Clock()
 
-    kecepatan = 3  # simpul yang dibuka per frame
+    kecepatan = 3  # simpul yang dibuka per frame (sama untuk ketiga algoritma)
     skenario = 1
-    pilih = 0      # 0 = BFS, 1 = DFS, 2 = A*
     tampil = 0
     semua = []
     grid = start = goal = None
@@ -335,7 +327,7 @@ def main():
         nonlocal skenario, semua, tampil, grid, start, goal, ukuran
         skenario = n
         grid, start, goal = SKENARIO[n][1]()
-        ukuran = min(580 // len(grid), 640 // len(grid[0]))
+        ukuran = min(LEBAR_KOLOM // len(grid[0]), 420 // len(grid))
         semua = uji_semua(grid, start, goal)
         cetak_tabel(SKENARIO[n][0], semua)
         tampil = 0
@@ -356,12 +348,6 @@ def main():
                     muat_skenario(2)
                 elif e.key == pygame.K_3:
                     muat_skenario(3)
-                elif e.key == pygame.K_b:
-                    pilih, tampil = 0, 0
-                elif e.key == pygame.K_d:
-                    pilih, tampil = 1, 0
-                elif e.key == pygame.K_a:
-                    pilih, tampil = 2, 0
                 elif e.key == pygame.K_r:
                     tampil = 0
                 elif e.key == pygame.K_UP:
@@ -369,14 +355,21 @@ def main():
                 elif e.key == pygame.K_DOWN:
                     kecepatan = max(kecepatan - 1, 1)
 
-        tampil = min(tampil + kecepatan, semua[pilih]["simpul"])
+        tampil += kecepatan
 
         layar.fill(WARNA_LATAR)
-        tulis(layar, font, SKENARIO[skenario][0], X_PETA, 12)
-        bantuan = "[1][2][3] skenario | [B][D][A] algoritma | [R] ulangi | [Atas/Bawah] kecepatan: %d | [ESC] keluar" % kecepatan
-        tulis(layar, font, bantuan, X_PETA, 34, (170, 170, 170))
-        gambar_peta(layar, grid, semua[pilih], tampil, start, goal, ukuran)
-        gambar_panel(layar, font, semua, pilih, tampil)
+        tulis(layar, font_judul, SKENARIO[skenario][0], X_AWAL, 12)
+        bantuan = "[1][2][3] skenario | [R] ulangi | [Atas/Bawah] kecepatan: %d | [ESC] keluar" % kecepatan
+        tulis(layar, font, bantuan, X_AWAL, 40, (170, 170, 170))
+
+        y_info = Y_PETA + len(grid) * ukuran + 15
+        for i, h in enumerate(semua):
+            x0 = X_AWAL + i * (LEBAR_KOLOM + JARAK_KOLOM)
+            tulis(layar, font_judul, h["nama"], x0, Y_PETA - 28, WARNA_JALUR)
+            t = min(tampil, h["simpul"])
+            gambar_peta(layar, grid, h, t, start, goal, ukuran, x0)
+            gambar_info(layar, font, h, t, x0, y_info)
+        gambar_legenda(layar, font, TINGGI - 40)
 
         pygame.display.flip()
         jam.tick(30)
