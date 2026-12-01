@@ -255,8 +255,12 @@ WARNA_ABU = (150, 150, 150)
 WARNA_DINDING = (40, 44, 52)
 WARNA_START = (46, 160, 67)
 WARNA_GOAL = (220, 50, 47)
-WARNA_DIKUNJUNGI = (30, 90, 220)
-WARNA_JALUR = (255, 215, 0)
+# warna tiap algoritma: (titik petak dikunjungi, kotak jalur yang diambil)
+WARNA_ALGO = {
+    "BFS": ((30, 90, 220), (70, 190, 255)),   # biru
+    "DFS": ((140, 50, 210), (240, 70, 200)),  # ungu / magenta
+    "A*": ((0, 150, 130), (255, 215, 0)),     # hijau tosca / kuning
+}
 WARNA_BIAYA = {1: (245, 245, 245), 3: (250, 215, 170), 5: (185, 140, 100)}
 
 
@@ -267,17 +271,18 @@ def kotak(layar, warna, x0, r, c, ukuran, jarak=0):
 
 
 def gambar_peta(layar, grid, hasil, tampil, start, goal, ukuran, x0):
+    w_titik, w_jalur = WARNA_ALGO[hasil["nama"]]
     dilihat = hasil["urutan"][:tampil]
     for r in range(len(grid)):
         for c in range(len(grid[0])):
             kotak(layar, WARNA_DINDING if grid[r][c] == 0 else WARNA_BIAYA[grid[r][c]], x0, r, c, ukuran)
     # petak yang dikunjungi = titik biru
     for r, c in dilihat:
-        kotak(layar, WARNA_DIKUNJUNGI, x0, r, c, ukuran, ukuran // 3)
+        kotak(layar, w_titik, x0, r, c, ukuran, ukuran // 3)
     # jalur yang diambil = kotak kuning penuh, baru muncul setelah animasi selesai
     if tampil >= hasil["simpul"]:
         for r, c in hasil["jalur"]:
-            kotak(layar, WARNA_JALUR, x0, r, c, ukuran)
+            kotak(layar, w_jalur, x0, r, c, ukuran)
     kotak(layar, WARNA_START, x0, *start, ukuran)
     kotak(layar, WARNA_GOAL, x0, *goal, ukuran)
 
@@ -300,12 +305,13 @@ def gambar_info(layar, font, h, tampil, x0, y):
 def gambar_legenda(layar, font, y):
     item = [(WARNA_START, "Start"), (WARNA_GOAL, "Goal"), (WARNA_DINDING, "Dinding"),
             (WARNA_BIAYA[1], "Biaya 1"), (WARNA_BIAYA[3], "Biaya 3"), (WARNA_BIAYA[5], "Biaya 5"),
-            (WARNA_DIKUNJUNGI, "Titik biru = dikunjungi"), (WARNA_JALUR, "Kuning = jalur diambil")]
+            (WARNA_ALGO["BFS"][1], "BFS"), (WARNA_ALGO["DFS"][1], "DFS"), (WARNA_ALGO["A*"][1], "A*")]
     x = X_AWAL
     for warna, nama in item:
         pygame.draw.rect(layar, warna, (x, y, 16, 16))
         tulis(layar, font, nama, x + 24, y)
         x += 24 + font.size(nama)[0] + 28
+    tulis(layar, font, "Titik kecil = petak dikunjungi, kotak penuh = jalur yang diambil", X_AWAL, y + 26, (170, 170, 170))
 
 
 def main():
@@ -365,11 +371,11 @@ def main():
         y_info = Y_PETA + len(grid) * ukuran + 15
         for i, h in enumerate(semua):
             x0 = X_AWAL + i * (LEBAR_KOLOM + JARAK_KOLOM)
-            tulis(layar, font_judul, h["nama"], x0, Y_PETA - 28, WARNA_JALUR)
+            tulis(layar, font_judul, h["nama"], x0, Y_PETA - 28, WARNA_ALGO[h["nama"]][1])
             t = min(tampil, h["simpul"])
             gambar_peta(layar, grid, h, t, start, goal, ukuran, x0)
             gambar_info(layar, font, h, t, x0, y_info)
-        gambar_legenda(layar, font, TINGGI - 40)
+        gambar_legenda(layar, font, TINGGI - 55)
 
         pygame.display.flip()
         jam.tick(30)
