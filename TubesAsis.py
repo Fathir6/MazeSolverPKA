@@ -204,7 +204,7 @@ def a_star(grid, start, goal):
 # PENGUKURAN METRIK
 # ---------------------------------------------------------------------
 
-ULANG = 50  # dijalankan 50x lalu dirata-rata karena 1x terlalu cepat
+ULANG = 50  # dijalankan 50x lalu dirata-rata 
 
 
 def uji_algoritma(nama, fungsi, grid, start, goal):
